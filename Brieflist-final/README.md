@@ -30,11 +30,15 @@ npx vercel login
 npx vercel --prod
 ```
 
-배포 후 Vercel 프로젝트의 Settings → Environment Variables에 `APP_PASSWORD`(12자 이상, 다른 곳에서 쓰지 않는 값)를 추가하고 다시 배포한다. 설정 전에는 아무도 들어갈 수 없다. 비밀번호는 코드·GitHub·보고서에 적지 않는다.
+배포 후 Vercel 프로젝트의 Settings → Environment Variables에 계정을 넣고 다시 배포한다. 설정 전에는 아무도 들어갈 수 없다.
+- `APP_USERS`: `{"아이디":"비밀번호"}` 형식의 JSON(비밀번호 8자 이상, Sensitive로 저장)
+- `APP_ADMINS`: 관리 화면을 볼 수 있는 아이디(쉼표로 구분)
+- `scripts/set-accounts.ps1`을 실행하면 비밀번호를 화면에 보이지 않게 입력받아 위 값을 저장하고 다시 배포한다.
+- 비밀번호는 코드·GitHub·보고서에 적지 않는다.
 
-배포본의 제한: 접속 비밀번호 필요, 정해 둔 소스만 수집(한국은행·재정경제부 보도자료, DART 공시, 시연용 언론사 3곳), 제목·링크·시각만 표시, 네이버·직접 RSS 등록 화면 숨김. 전자공시에는 `DART_API_KEY` 환경 변수가 필요하다. 구현·확인 상태의 기준 문서는 `docs/기능상태.md`다. 서버에는 호출 횟수 제한이 없다.
+배포본의 제한: 로그인 필요, 정해 둔 소스만 수집(한국은행·재정경제부 보도자료, DART 공시, 신문사 8곳의 RSS), 제목·링크·시각만 표시, 네이버·직접 RSS 등록 화면 숨김. 전자공시에는 `DART_API_KEY` 환경 변수가 필요하다. 구현·확인 상태의 기준 문서는 `docs/기능상태.md`다. 서버에는 호출 횟수 제한이 없다.
 
-(선택) 계정별 로그인과 서버 저장이 필요하면 Supabase 프로젝트를 만들어 `supabase/schema.sql`을 실행하고 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 추가한다. 신규 가입은 끄고 계정은 직접 만든다.
+(선택, 켜지 않음) 가입 승인제와 접속 기록의 영구 보관이 필요하면 Supabase 프로젝트를 만들어 `supabase/schema.sql`을 실행하고 `scripts/set-supabase.ps1`을 실행한다. 이 설정을 켜면 아이디/비밀번호 방식(`APP_USERS`)은 쓰이지 않고 이메일 계정으로만 로그인한다. 가입한 계정은 관리자가 관리 화면에서 승인해야 쓸 수 있다.
 ## 확인
 
 ```bash
