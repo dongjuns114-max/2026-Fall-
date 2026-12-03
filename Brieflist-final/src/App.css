@@ -260,6 +260,15 @@ details.advanced { padding: 0 4px; }
 details.advanced > summary { cursor: pointer; font-size: 13px; color: var(--sub); padding: 2px 0; width: max-content; }
 details.advanced[open] > summary { margin-bottom: 6px; }
 .intro h2 { font-size: 16px; margin: 0 0 8px; }
+.intro .clips { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 8px; }
+.intro figure { margin: 0; }
+.intro details.more { border-top: 1px solid var(--line); padding: 8px 0; }
+.intro details.more:first-of-type { border-top: 0; }
+.intro details.more > summary { cursor: pointer; font-weight: 600; }
+.intro details.more > p { margin: 6px 0 2px; color: var(--sub); }
+.intro video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; display: block; }
+.intro figcaption { font-size: 13px; color: var(--sub); margin-top: 6px; }
+@media (max-width: 700px) { .intro .clips { grid-template-columns: 1fr; } }
 .intro p { margin: 0 0 10px; line-height: 1.6; }
 .intro dl { margin: 0; display: grid; gap: 10px; }
 .intro dt { font-weight: 700; }
