@@ -15,6 +15,15 @@ const STEPS = [
   ['내보내기', '보고를 확정하면 PDF, Word, 엑셀, 복사로 내보낼 수 있습니다. 보고 제목은 맨 위에 자동으로 들어갑니다.'],
 ]
 
+const DETAILS = [
+  ['중복 확인', '‘동일’은 같은 주소의 기사, ‘유사’는 제목이 45% 이상 비슷한 기사입니다. 이번 검색 결과 안에서 겹치는지, 아카이브(지난 보고)와 겹치는지를 따로 보여 주고, 서로 비슷한 기사 양쪽에 표시합니다. 자동으로 지우지 않고 제외·대표 기사·후속 보도로 포함·별개 기사 중에서 직접 고릅니다.'],
+  ['중요 표시', '제목에 유상증자, 횡령, 소송, 대표이사 변경 같은 단어가 있으면 ‘중요’가 붙습니다. 띄어쓰기는 무시하며, 상세 필터에서 단어를 더 넣을 수 있습니다. 단어 일치 방식이고 내용을 판단하지는 않습니다.'],
+  ['직전 보고 이후', '지난 보고에 담긴 마지막 수집 시각부터 이어서 가져옵니다. 일부 소스가 실패했으면 그 지점부터 다시 봅니다. 수집 범위와 실패한 소스는 보고서 끝에 기록됩니다.'],
+  ['관심 기업', '등록한 이름이 제목에 들어간 뉴스·보도자료·공시를 모읍니다. 공시는 회사명으로도 찾습니다. 이름 글자가 들어가면 모두 나오므로 짧은 이름은 다른 회사가 섞일 수 있습니다.'],
+  ['보고서', '보고 제목은 문서 맨 위에 자동으로 들어갑니다. 확정하면 아카이브에 저장되고, 수정본은 원본을 남긴 채 새 버전으로 만듭니다. 보고와 설정은 로그인한 계정별로 이 기기에 저장됩니다.'],
+  ['기사 정리', '붙여넣은 기사에서 제목·매체·시각·주소를 나누고 광고·메뉴·추천 기사를 줄 단위로 걸러 냅니다. 걸러 낸 줄은 복원할 수 있고, 처리는 브라우저 안에서만 합니다.'],
+]
+
 export default function Intro({ onStart }: { onStart: () => void }) {
   return (
     <div className="narrow intro">
@@ -22,6 +31,21 @@ export default function Intro({ onStart }: { onStart: () => void }) {
         <h2>Brieflist</h2>
         <p>뉴스, 보도자료, 공시를 한곳에서 모으고 골라서 보고서로 만듭니다.</p>
         <button className="primary" onClick={onStart}>브리핑 작성하기</button>
+      </section>
+
+      <section className="card">
+        <h2>소개 영상</h2>
+        <div className="clips">
+          {[
+            ['AI 영화', '아침 보고에 쫓기는 하루', 'film'],
+            ['모션그래픽', '수집부터 보고까지', 'motion'],
+          ].map(([name, caption, file]) => (
+            <figure key={file}>
+              <video controls preload="none" poster={`/media/${file}.jpg`} src={`/media/${file}.mp4`} aria-label={`${name}: ${caption}`} />
+              <figcaption><b>{name}</b> · {caption}</figcaption>
+            </figure>
+          ))}
+        </div>
       </section>
 
       <section className="card">
@@ -39,6 +63,16 @@ export default function Intro({ onStart }: { onStart: () => void }) {
         <ol className="steps">
           {STEPS.map(([name, text]) => (<li key={name}><b>{name}</b><span>{text}</span></li>))}
         </ol>
+      </section>
+
+      <section className="card">
+        <h2>기능 자세히</h2>
+        {DETAILS.map(([name, text]) => (
+          <details key={name} className="more">
+            <summary>{name}</summary>
+            <p>{text}</p>
+          </details>
+        ))}
       </section>
 
       <section className="card">

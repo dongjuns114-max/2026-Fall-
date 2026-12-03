@@ -332,7 +332,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
     const descriptions = new Map(articles.map((a) => [a.url, a.summary]))
     const ok = await copyText(buildSummaryPrompt(usable.map((a) => ({ ...a, summary: a.summary ?? descriptions.get(a.url) }))))
     const skipped = picked.length - usable.length
-    say(ok ? `요청문을 복사했습니다${skipped ? ` (네이버·AI 활용 금지 표시 매체 ${skipped}건 제외)` : ''}. ChatGPT에 붙여넣고, 마음에 드는 제목을 보고 제목 칸에 옮겨 주세요.` : '복사에 실패했습니다.', !ok)
+    say(ok ? `요청문을 복사했습니다${skipped ? ` (네이버·AI 활용 금지 표시 매체 ${skipped}건 제외)` : ''}. ChatGPT에 붙여넣으면 링크를 읽고 기사별 요약을 줍니다. 요약은 기사 메모에, 제목은 보고 제목에 옮겨 주세요.` : '복사에 실패했습니다.', !ok)
   }
 
   const confirm = async () => {
@@ -614,7 +614,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
             <button className="primary wide" onClick={confirm} disabled={!picked.length || saving}>{saving ? '저장 중…' : `보고 확정 (${picked.length}건)`}</button>
             <div className="row two">
               <button onClick={copyBriefing} disabled={!picked.length} title="제목·매체·URL을 메신저에 붙여넣기 좋게 복사합니다">보고용 복사</button>
-              <button onClick={copyPrompt} disabled={!picked.length} title="ChatGPT에 붙여넣을 요약 요청문을 복사합니다. 매체의 AI 활용 조건을 확인하세요">ChatGPT 요약용 복사</button>
+              <button onClick={copyPrompt} disabled={!picked.length} title="기사 링크를 ChatGPT에 읽혀 기사별 핵심 요약을 받는 요청문을 복사합니다. 매체의 AI 활용 조건을 확인하세요">ChatGPT 요약용 복사</button>
             </div>
             <details className="copyopts">
               <summary>복사할 항목 고르기</summary>
