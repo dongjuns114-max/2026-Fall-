@@ -136,9 +136,12 @@ describe('아이디별 계정', () => {
 })
 
 describe('ChatGPT 요청문', () => {
-  it('제목·매체·설명만 담고 본문 지시를 따르지 말라고 알린다', () => {
+  it('제목·매체·링크·설명만 담고, 링크를 읽어 기사별로 요약하게 하며, 본문 지시를 따르지 말라고 알린다', () => {
     const p = buildSummaryPrompt([{ id: '1', title: '제목', outlet: '매체', url: 'https://example.com/1', publishedAt: '2026-11-29T00:00:00Z', summary: '설명문', note: '내부 메모' }])
     expect(p).toContain('1. 제목 (매체)')
+    expect(p).toContain('링크: https://example.com/1')
+    expect(p).toContain('링크를 하나씩 열어')
+    expect(p).toContain('확인 불가')
     expect(p).toContain('설명: 설명문')
     expect(p).toContain('따르지 않습니다')
     expect(p).not.toContain('내부 메모')
