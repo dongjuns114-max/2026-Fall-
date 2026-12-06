@@ -6,9 +6,11 @@ import { supabase } from './lib/supabase'
 import { useDraft } from './useDraft'
 import Auth from './views/Auth'
 import Gate from './views/Gate'
-import { ACCESS_KEY, ApiError, ROLE_KEY, USER_KEY, postApi, signOut } from './lib/api'
+import { ACCESS_KEY, ApiError, PLAN_KEY, ROLE_KEY, USER_KEY, postApi, signOut } from './lib/api'
 import Admin from './views/Admin'
 import Intro from './views/Intro'
+import Plan from './views/Plan'
+import { label as walletLabel, spendToken, useWallet } from './lib/tokens'
 import { adoptLegacyData, setAccount } from './lib/scope'
 import Workspace from './views/Workspace'
 import Archive from './views/Archive'
@@ -23,15 +25,16 @@ import type { CleanedArticle } from './lib/articleDoc'
 import Icon from './Icon'
 import './App.css'
 
-type View = 'work' | 'archive' | 'sources' | 'clean' | 'admin' | 'intro'
+type View = 'work' | 'archive' | 'sources' | 'clean' | 'admin' | 'intro' | 'plan'
 export type Say = (text: string, bad?: boolean) => void
 
-const NAV: { key: View; label: string; icon: 'inbox' | 'archive' | 'rss' | 'paste' | 'shield' | 'info' }[] = [
+const NAV: { key: View; label: string; icon: 'inbox' | 'archive' | 'rss' | 'paste' | 'shield' | 'info' | 'coin' }[] = [
   { key: 'intro', label: '소개', icon: 'info' },
   { key: 'work', label: '브리핑 작성', icon: 'inbox' },
   { key: 'archive', label: '아카이브', icon: 'archive' },
   { key: 'sources', label: '매체 관리', icon: 'rss' },
   { key: 'clean', label: '기사 정리', icon: 'paste' },
+  { key: 'plan', label: '토큰·요금제', icon: 'coin' },
   { key: 'admin', label: '관리', icon: 'shield' },
 ]
 // 관리 메뉴는 화면에서만 숨기며, 실제 권한은 서버가 확인한다.
@@ -49,8 +52,9 @@ export default function App() {
   const userId = session?.user.id
   const checkApproval = useCallback(async () => {
     try {
-      const me = await postApi<{ admin?: boolean }>('/api/login', {})
+      const me = await postApi<{ admin?: boolean; tokens?: number | 'unlimited' }>('/api/login', {})
       sessionStorage.setItem(ROLE_KEY, me.admin ? 'admin' : '')
+      sessionStorage.setItem(PLAN_KEY, String(me.tokens ?? 0))
       setApproval('ok')
     } catch (e) {
       setApprovalError((e as Error).message)
@@ -110,6 +114,9 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
   const [printing, setPrinting] = useState<{ report: Report } | { articles: CleanedArticle[] } | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const draft = useDraft(userId)
+  const wallet = useWallet()
+  // PDF 저장은 인쇄 화면을 열기 전에 토큰을 쓴다.
+  const startPrint = (p: NonNullable<typeof printing>) => { if (spendToken((t, bad) => say(t, bad), 'PDF 저장')) setPrinting(p) }
 
   const say: Say = useCallback((text, bad = false) => {
     setToast({ text, bad })
@@ -158,6 +165,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
                 <span>{n.label}</span>
                 {n.key === 'work' && draft.picked.length > 0 && <span className="count">{draft.picked.length}</span>}
                 {n.key === 'archive' && reports.length > 0 && <span className="count">{reports.length}</span>}
+                {n.key === 'plan' && <span className="count">{walletLabel(wallet)}</span>}
               </button>
             ))}
           </nav>
@@ -181,17 +189,18 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
         <div className="page">
           <h1 className="sr">{NAV.find((n) => n.key === view)!.label}</h1>
           {/* 편집 중인 내용이 남도록 화면을 숨기기만 한다. */}
-          <div hidden={view !== 'clean'}><Editor say={say} onPrint={(articles) => setPrinting({ articles })} onAddToBrief={addToBrief} /></div>
+          <div hidden={view !== 'clean'}><Editor say={say} onPrint={(articles) => startPrint({ articles })} onAddToBrief={addToBrief} /></div>
           {!ready ? <div className="empty">불러오는 중…</div> : (
             <>
               {/* 다른 메뉴에 다녀와도 수집 결과와 조건이 남도록 숨기기만 한다. */}
               <div className="stack" hidden={view !== 'work'}><Workspace feeds={feeds} reports={reports} setReports={setReports} draft={draft} say={say} goSources={() => setView('sources')} /></div>
               {view === 'archive' && (
-                <Archive reports={reports} feeds={feeds} say={say} onPrint={(report) => setPrinting({ report })}
+                <Archive reports={reports} feeds={feeds} say={say} onPrint={(report) => startPrint({ report })}
                   onRestore={(r, f) => { setReports(r); updateFeeds(f) }}
                   onRevise={(r) => { draft.loadReport(r); setView('work'); say('확정본을 불러왔습니다. 확정하면 수정본으로 따로 저장됩니다.') }} />
               )}
               {view === 'intro' && <Intro onStart={() => setView('work')} />}
+              {view === 'plan' && <Plan say={say} />}
               {view === 'admin' && canAdmin() && <Admin say={say} />}
               {view === 'sources' && <Sources feeds={feeds} onChange={updateFeeds} say={say} />}
             </>
