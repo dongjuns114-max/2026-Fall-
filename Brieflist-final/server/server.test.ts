@@ -108,6 +108,13 @@ describe('아이디별 계정', () => {
     expect((await handleLogin({}, token('nobody', 'professor-pass-123'), env, false)).status).toBe(401)
     expect((await handleLogin({}, `Bearer ${encodeURIComponent('professor-pass-123')}`, env, false)).status).toBe(401)
   })
+  it('로그인 응답에 토큰 지급량이 담긴다', async () => {
+    const e = { ...env, APP_TOKENS: '{"prof":100}' }
+    expect((await handleLogin({}, token('prof', 'professor-pass-123'), e, false)).json).toMatchObject({ tokens: 100 })
+    expect((await handleLogin({}, token('boss', 'admin-pass-1234567'), e, false)).json).toMatchObject({ tokens: 'unlimited' })
+    expect((await handleLogin({}, token('prof', 'professor-pass-123'), env, false)).json).toMatchObject({ tokens: 10 })
+    expect((await handleLogin({}, token('prof', 'professor-pass-123'), { ...env, APP_TOKENS: 'bad' }, false)).json).toMatchObject({ tokens: 10 })
+  })
   it('아이디 이름이 객체 기본 속성이어도 통과하지 않는다', async () => {
     expect((await handleLogin({}, token('constructor', 'x'.repeat(14)), env, false)).status).toBe(401)
   })

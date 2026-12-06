@@ -118,7 +118,20 @@ export async function handleLogin(_body: unknown, authorization: string | undefi
   const auth = await authenticate(authorization, env, isDev)
   if ('denied' in auth) return auth.denied
   await record(env, auth.who.user, 'login', undefined, isDev)
-  return { status: 200, json: { ok: true, user: auth.who.user, admin: auth.who.admin } }
+  return { status: 200, json: { ok: true, user: auth.who.user, admin: auth.who.admin, tokens: tokensFor(auth.who, env) } }
+}
+
+// 계정별 내보내기 토큰 지급량. APP_TOKENS 는 {"아이디":개수} JSON이다. 관리자는 무제한, 적혀 있지 않은 계정은 기본 10개.
+export const DEFAULT_TOKENS = 10
+export function tokensFor(who: Who, env: Env): 'unlimited' | number {
+  if (who.admin) return 'unlimited'
+  try {
+    const data = JSON.parse(env.APP_TOKENS || '{}') as Record<string, unknown>
+    const n = has(data, who.user) ? data[who.user] : undefined
+    if (n === 'unlimited') return 'unlimited'
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 0) return Math.floor(n)
+  } catch { /* 형식이 틀리면 기본값 */ }
+  return DEFAULT_TOKENS
 }
 
 const ALLOWED = () => [...PUBLIC_FEEDS, ...PRESS_FEEDS]
