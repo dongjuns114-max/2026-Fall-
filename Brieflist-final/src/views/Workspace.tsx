@@ -13,6 +13,7 @@ import { GROUP_LABEL, IMPORTANT_WORDS, MAX_COMPANIES, addNames, groupOf, importa
 import { latestClock, nextVersion, pickReports, resolveCollectRange, sinceStart, type ArchiveScope } from '../lib/ranges'
 import { copyText, formatBriefing } from '../lib/briefing'
 import { DEFAULT_COPY, formatDate, loadFields, saveFields, toggleField, type FieldKey } from '../lib/fields'
+import { refund, spendToken } from '../lib/tokens'
 import { buildSummaryPrompt } from '../lib/prompt'
 import { ADMIN_EMAIL } from '../data/contact'
 import { scoped } from '../lib/scope'
@@ -320,8 +321,10 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
   }
 
   const copyBriefing = async () => {
+    if (!spendToken(say, '보고용 복사')) return
     const ok = await copyText(formatBriefing(picked, copyFields, draft.overview))
-    say(ok ? `보고용 복사 완료 (${picked.length}건)` : '복사에 실패했습니다. 브라우저 권한을 확인해 주세요.', !ok)
+    if (!ok) refund('보고용 복사')
+    say(ok ? `보고용 복사 완료 (${picked.length}건)` : '복사에 실패했습니다. 토큰은 돌려드렸습니다. 브라우저 권한을 확인해 주세요.', !ok)
   }
 
   // AI를 서버에서 호출하지 않고, 사용자가 쓰는 ChatGPT에 직접 붙여넣을 요청문을 만든다(추가 비용 없음).

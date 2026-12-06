@@ -1,6 +1,6 @@
 // 배포본 로그인 화면. 확인은 서버가 한다. 입력한 값은 이 탭을 닫으면 지워진다.
 import { useState } from 'react'
-import { ACCESS_KEY, ROLE_KEY, USER_KEY, postApi } from '../lib/api'
+import { ACCESS_KEY, PLAN_KEY, ROLE_KEY, USER_KEY, postApi } from '../lib/api'
 
 export default function Gate({ onPass }: { onPass: () => void }) {
   const [id, setId] = useState('')
@@ -14,11 +14,12 @@ export default function Gate({ onPass }: { onPass: () => void }) {
     try {
       sessionStorage.setItem(USER_KEY, id.trim())
       sessionStorage.setItem(ACCESS_KEY, password)
-      const me = await postApi<{ admin?: boolean }>('/api/login', {})
+      const me = await postApi<{ admin?: boolean; tokens?: number | 'unlimited' }>('/api/login', {})
       sessionStorage.setItem(ROLE_KEY, me.admin ? 'admin' : '')
+      sessionStorage.setItem(PLAN_KEY, String(me.tokens ?? 0))
       onPass()
     } catch (err) {
-      for (const k of [ACCESS_KEY, USER_KEY, ROLE_KEY]) sessionStorage.removeItem(k)
+      for (const k of [ACCESS_KEY, USER_KEY, ROLE_KEY, PLAN_KEY]) sessionStorage.removeItem(k)
       setMessage((err as Error).message)
     } finally {
       setBusy(false)

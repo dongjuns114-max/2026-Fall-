@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Say } from '../App'
 import { cleanPaste, preprocess, restoreLine, type CleanResult, type Field, type RemovedLine } from '../lib/cleanPaste'
 import { htmlToText } from '../lib/html'
+import { refund, spendToken } from '../lib/tokens'
 import { deleteLines, joinBrokenLines, replaceAll, segments, stripMarks, tidyBlankLines, toggleHighlight, type Edit } from '../lib/edit'
 import { articlesText, copyArticles, downloadArticlesDocx, metaLines, type CleanedArticle } from '../lib/articleDoc'
 
@@ -136,15 +137,19 @@ export default function Editor({ say, onPrint, onAddToBrief }: {
     setShelf((s) => { const n = [...s]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n })
 
   const copy = async (list: CleanedArticle[]) => {
+    if (!spendToken(say, '기사 복사')) return
     const ok = await copyArticles(list)
-    say(ok ? '복사했습니다. Google Docs나 Word에 붙여넣으세요.' : '복사에 실패했습니다. 브라우저 권한을 확인해 주세요.', !ok)
+    if (!ok) refund('기사 복사')
+    say(ok ? '복사했습니다. Google Docs나 Word에 붙여넣으세요.' : '복사에 실패했습니다. 토큰은 돌려드렸습니다. 브라우저 권한을 확인해 주세요.', !ok)
   }
   const word = async (list: CleanedArticle[]) => {
+    if (!spendToken(say, '기사 Word 내보내기')) return
     try {
       await downloadArticlesDocx(list)
       say('Word 파일을 내려받았습니다.')
     } catch (e) {
-      say(`Word 파일을 만들지 못했습니다: ${(e as Error).message}`, true)
+      refund('기사 Word 내보내기')
+      say(`Word 파일을 만들지 못했습니다. 토큰은 돌려드렸습니다: ${(e as Error).message}`, true)
     }
   }
 

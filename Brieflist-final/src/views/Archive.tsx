@@ -3,6 +3,7 @@ import type { Report } from '../types'
 import type { Say } from '../App'
 import { copyText, formatBriefing } from '../lib/briefing'
 import { downloadArchiveXlsx } from '../lib/export'
+import { refund, spendToken } from '../lib/tokens'
 import { coverageLines, downloadDocx } from '../lib/reportDoc'
 import { latestByRoot } from '../lib/ranges'
 import { ownKeys } from '../lib/scope'
@@ -31,11 +32,14 @@ export default function Archive({ reports, feeds, say, onRevise, onPrint, onRest
   const latestIds = useMemo(() => new Set(latestByRoot(reports).map((r) => r.id)), [reports])
 
   const run = async (task: () => Promise<unknown>, done: string) => {
+    const what = done.replace(/ 파일을 내려받았습니다\.$/, ' 내보내기')
+    if (!spendToken(say, what)) return
     try {
       await task()
       say(done)
     } catch (e) {
-      say(`내보내기에 실패했습니다: ${(e as Error).message}`, true)
+      refund(what)
+      say(`내보내기에 실패했습니다. 토큰은 돌려드렸습니다: ${(e as Error).message}`, true)
     }
   }
 
@@ -101,8 +105,10 @@ export default function Archive({ reports, feeds, say, onRevise, onPrint, onRest
               <button onClick={() => onPrint(current)}>PDF 저장</button>
               <button onClick={() => run(() => downloadDocx(current), 'Word 파일을 내려받았습니다.')}>Word</button>
               <button onClick={async () => {
+                if (!spendToken(say, '보고용 복사')) return
                 const ok = await copyText(formatBriefing(current.items, loadFields('brieflist.copyFields.v1', DEFAULT_COPY), headlineOf(current)))
-                say(ok ? '보고용 복사 완료' : '복사에 실패했습니다.', !ok)
+                if (!ok) refund('보고용 복사')
+                say(ok ? '보고용 복사 완료' : '복사에 실패했습니다. 토큰은 돌려드렸습니다.', !ok)
               }}>보고용 복사</button>
               <span className="spacer" />
               <button onClick={() => onRevise(current)}>수정본 만들기</button>
