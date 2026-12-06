@@ -32,7 +32,8 @@ npx vercel --prod
 
 배포 후 Vercel 프로젝트의 Settings → Environment Variables에 계정을 넣고 다시 배포한다. 설정 전에는 아무도 들어갈 수 없다.
 - `APP_USERS`: `{"아이디":"비밀번호"}` 형식의 JSON(비밀번호 8자 이상, Sensitive로 저장)
-- `APP_ADMINS`: 관리 화면을 볼 수 있는 아이디(쉼표로 구분)
+- `APP_ADMINS`: 관리 화면을 볼 수 있는 아이디(쉼표로 구분). 이 계정은 내보내기 토큰이 무제한
+- `APP_TOKENS`: 계정별 내보내기 토큰 지급량 JSON, 예) `{"professor":100}`. 없는 계정은 10개. 결제는 연결하지 않았고 충전은 모의
 - `scripts/set-accounts.ps1`을 실행하면 비밀번호를 화면에 보이지 않게 입력받아 위 값을 저장하고 다시 배포한다.
 - 비밀번호는 코드·GitHub·보고서에 적지 않는다.
 
