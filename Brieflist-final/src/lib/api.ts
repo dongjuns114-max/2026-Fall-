@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 export const ACCESS_KEY = 'brieflist.access'
 export const USER_KEY = 'brieflist.user'
 export const ROLE_KEY = 'brieflist.role'
+export const PLAN_KEY = 'brieflist.plan'
 
 // 배포본 토큰: "아이디:비밀번호"(각각 인코딩). 예전에 비밀번호만 넣고 들어온 탭은 그대로 동작한다.
 function accessToken() {
@@ -12,7 +13,7 @@ function accessToken() {
 }
 
 export function signOut() {
-  for (const k of [ACCESS_KEY, USER_KEY, ROLE_KEY]) sessionStorage.removeItem(k)
+  for (const k of [ACCESS_KEY, USER_KEY, ROLE_KEY, PLAN_KEY]) sessionStorage.removeItem(k)
   window.location.reload()
 }
 
