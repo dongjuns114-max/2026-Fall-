@@ -31,12 +31,14 @@ export default function Gate({ onPass }: { onPass: () => void }) {
   }
   const guest = () => enter('guest', 'guest')
 
-  // 주소에 ?guest 가 붙어 있으면 로그인 화면 없이 바로 둘러보기로 들어간다.
+  // 링크로 처음 들어오면 로그인 화면 없이 둘러보기로 들어간다.
+  // 로그아웃한 뒤나 ?login 주소에서는 로그인 화면을 그대로 둔다. 둘러보기가 꺼져 있으면 조용히 로그인 화면에 남는다.
   const auto = useRef(false)
   useEffect(() => {
-    if (auto.current || !new URLSearchParams(window.location.search).has('guest')) return
+    if (auto.current) return
     auto.current = true
-    void guest()
+    if (sessionStorage.getItem('brieflist.signedOut') || new URLSearchParams(window.location.search).has('login')) return
+    void guest().then(() => setMessage(''))
   })
 
   return (
