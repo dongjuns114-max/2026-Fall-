@@ -7,6 +7,7 @@ import { searchDart } from './dart.js'
 import { searchNaver } from './naver.js'
 import { decodeFeed, parseFeed, type ParsedFeed } from './rss.js'
 import { safeFetch } from './safeFetch.js'
+import { apply as applyWallet, initial, lastSerial, markSerial, open as openWallet, seal as sealWallet, walletSecret } from './wallet.js'
 
 export interface ApiResult {
   status: number
@@ -26,6 +27,17 @@ const sameSecret = (a: string, b: string) =>
 
 export interface Who { user: string; admin: boolean }
 type Auth = { denied: ApiResult } | { who: Who }
+
+export const GUEST = 'guest'
+export const GUEST_TOKENS = 30
+const GUEST_LIMIT = 100 // 10분 동안 둘러보기 전체가 수집할 수 있는 횟수(서버 인스턴스별)
+let guestHits: number[] = []
+function guestBusy(now = Date.now()) {
+  guestHits = guestHits.filter((t) => now - t < 10 * 60_000)
+  if (guestHits.length >= GUEST_LIMIT) return true
+  guestHits.push(now)
+  return false
+}
 
 const adminIds = (env: Env) => (env.APP_ADMINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
@@ -87,6 +99,9 @@ async function authenticate(authorization: string | undefined, env: Env, isDev: 
   }
   if (isDev) return { who: { user: 'dev', admin: true } }
 
+  // 평가자용 둘러보기. GUEST_ACCESS=on 일 때만 비밀번호 없이 들어올 수 있고 관리자 권한은 없다.
+  if (env.GUEST_ACCESS === 'on' && token === `${GUEST}:${GUEST}`) return { who: { user: GUEST, admin: false } }
+
   const users = parseUsers(env.APP_USERS)
   if (users === 'invalid') return { denied: fail(503, `서버의 계정 설정(APP_USERS)이 올바르지 않습니다. 비밀번호는 ${MIN_PASSWORD}자 이상이어야 합니다.`) }
   if (!users && (env.APP_PASSWORD ?? '').length < MIN_PASSWORD) {
@@ -131,7 +146,47 @@ export function tokensFor(who: Who, env: Env): 'unlimited' | number {
     if (n === 'unlimited') return 'unlimited'
     if (typeof n === 'number' && Number.isFinite(n) && n >= 0) return Math.floor(n)
   } catch { /* 형식이 틀리면 기본값 */ }
-  return DEFAULT_TOKENS
+  return who.user === GUEST ? GUEST_TOKENS : DEFAULT_TOKENS
+}
+
+// 토큰 잔액. 서버가 서명한 잔액만 인정하므로 브라우저에서 숫자를 고쳐도 소용없다.
+const WalletBody = z.object({
+  action: z.enum(['sync', 'spend', 'refund', 'buy-tokens', 'buy-pass']),
+  wallet: z.string().max(2000).optional(),
+  what: z.string().max(60).optional(),
+})
+
+export async function handleWallet(body: unknown, authorization: string | undefined, env: Env, isDev: boolean): Promise<ApiResult> {
+  const auth = await authenticate(authorization, env, isDev)
+  if ('denied' in auth) return auth.denied
+  const parsed = WalletBody.safeParse(body)
+  if (!parsed.success) return fail(400, '요청 형식이 올바르지 않습니다.')
+  const { action, wallet, what } = parsed.data
+  const user = auth.who.user
+
+  const grant = tokensFor(auth.who, env)
+  if (grant === 'unlimited') return { status: 200, json: { ok: true, unlimited: true, balance: 0, wallet: null } }
+
+  const secret = walletSecret(env, isDev)
+  if (!secret) return fail(503, '서버에 잔액 서명 설정이 없습니다.')
+
+  let state = wallet ? openWallet(wallet, secret, user) : null
+  if (wallet && !state) return fail(409, '잔액 기록이 올바르지 않습니다. 화면을 새로고침해 주세요.')
+  if (state) {
+    const last = user === GUEST ? undefined : lastSerial(user)
+    if (last !== undefined && state.n < last) return fail(409, '오래된 잔액 기록입니다. 화면을 새로고침해 주세요.')
+  } else {
+    // 기록이 없을 때만 처음 지급량을 준다. 이 서버가 이미 지급한 계정은 0으로 시작한다.
+    state = initial(user, user === GUEST || lastSerial(user) === undefined ? grant : 0)
+  }
+
+  const { state: next, ok } = applyWallet(state, action)
+  markSerial(user, next.n)
+  if (action === 'spend' && ok) await record(env, user, 'export', (what ?? '').slice(0, 60), isDev)
+  return {
+    status: 200,
+    json: { ok, unlimited: false, balance: next.b, passUntil: next.p ?? null, wallet: sealWallet(next, secret) },
+  }
 }
 
 const ALLOWED = () => [...PUBLIC_FEEDS, ...PRESS_FEEDS]
@@ -174,7 +229,7 @@ export async function handleAdmin(body: unknown, authorization: string | undefin
   }
 
   if (parsed.data.action === 'status') {
-    const users = parseUsers(env.APP_USERS)
+  const users = parseUsers(env.APP_USERS)
     const accounts = users && users !== 'invalid' ? Object.keys(users).map((id) => ({ id, admin: adminIds(env).includes(id) })) : []
     const mode = env.VITE_SUPABASE_URL ? 'Supabase 계정(가입 승인제)' : users === 'invalid' ? '계정 설정 오류' : users ? '아이디별 계정' : env.APP_PASSWORD ? '공용 비밀번호' : isDev ? '개발 모드' : '설정 없음'
     return {
@@ -188,7 +243,7 @@ export async function handleAdmin(body: unknown, authorization: string | undefin
   const feeds = await Promise.all(
     ALLOWED().map(async (f) => {
       try {
-        const feed = await readFeed(f.url, false)
+        const { feed } = await readFeed(f.url, false)
         const newest = feed.items.map((i) => i.publishedAt).sort().pop()
         return { name: f.name, ok: true, count: feed.items.length, newest }
       } catch (e) {
@@ -235,13 +290,24 @@ async function readDart(query: Parameters<typeof searchDart>[0], key: string, us
   return value
 }
 
-async function readFeed(url: string, useCache: boolean): Promise<ParsedFeed> {
+const STALE_LIMIT = 6 * 60 * 60_000
+
+// 매체 연결이 잠깐 끊기는 경우가 있어 한 번 더 시도하고, 그래도 안 되면 6시간 안에 받아 둔 결과를 알리고 보여 준다.
+async function readFeed(url: string, useCache: boolean): Promise<{ feed: ParsedFeed; staleAt?: number }> {
   const hit = useCache ? cache.get(url) : undefined
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.feed
-  const res = await safeFetch(url)
-  const feed = parseFeed(decodeFeed(res.body, res.contentType))
-  if (useCache) cache.set(url, { at: Date.now(), feed })
-  return feed
+  if (hit && Date.now() - hit.at < 5 * 60_000) return { feed: hit.feed }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await safeFetch(url)
+      const feed = parseFeed(decodeFeed(res.body, res.contentType))
+      if (useCache) cache.set(url, { at: Date.now(), feed })
+      return { feed }
+    } catch (e) {
+      if (attempt < 2) continue
+      if (hit && Date.now() - hit.at < STALE_LIMIT) return { feed: hit.feed, staleAt: hit.at }
+      throw e
+    }
+  }
 }
 
 export async function handleCollect(body: unknown, authorization: string | undefined, env: Env, isDev: boolean): Promise<ApiResult> {
@@ -249,6 +315,7 @@ export async function handleCollect(body: unknown, authorization: string | undef
   if ('denied' in auth) return auth.denied
   const parsed = CollectBody.safeParse(body)
   if (!parsed.success) return fail(400, '소스는 1개 이상 20개 이하로 보내 주세요.')
+  if (auth.who.user === GUEST && guestBusy()) return fail(429, '둘러보기 요청이 잠시 많습니다. 몇 분 뒤에 다시 시도해 주세요.')
   await record(env, auth.who.user, 'collect', `소스 ${parsed.data.feeds.length}곳${parsed.data.feeds.some((f) => f.url === 'dart:list') ? ' · 공시' : ''}`, isDev)
 
   // 배포본은 이용 조건 위험을 줄이려고 정해 둔 주소만 수집하고, 제목·링크·시각만 돌려준다.
@@ -297,9 +364,9 @@ export async function handleCollect(body: unknown, authorization: string | undef
       if (f.url === 'naver:search') return naver(f)
       if (f.url === 'dart:list') return dart(f)
       try {
-        const feed = await readFeed(f.url, deployed)
+        const { feed, staleAt } = await readFeed(f.url, deployed)
         const items = feed.items.slice(0, 100).map((i) => (deployed ? { ...i, summary: '' } : i))
-        return { id: f.id, name: f.name, ok: true as const, title: feed.title, items }
+        return { id: f.id, name: f.name, ok: true as const, title: feed.title, items, ...(staleAt ? { staleAt: new Date(staleAt).toISOString() } : {}) }
       } catch (e) {
         return { id: f.id, name: f.name, ok: false as const, error: (e as Error).message, items: [] }
       }
