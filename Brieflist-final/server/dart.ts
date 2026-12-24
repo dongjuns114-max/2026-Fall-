@@ -5,7 +5,7 @@ import type { FeedItem } from './rss.js'
 const ENDPOINT = 'https://opendart.fss.or.kr/api/list.json'
 const VIEWER = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='
 const PAGE = 100
-const MAX_PAGES = 30 // 최대 3,000건
+const MAX_PAGES = 70 // 최대 7,000건. 연말 1주 공시가 3,000건을 넘는다.
 const PARALLEL = 5
 
 export interface DartQuery {

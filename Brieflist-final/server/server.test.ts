@@ -203,7 +203,7 @@ describe('DART 공시', () => {
     const fail = (async (url: string) => { throw new Error(`failed ${url}`) }) as unknown as typeof fetch
     await expect(searchDart({ from: 'a', to: 'b' }, 'SECRETKEY', fail)).rejects.toThrow(/^DART에 연결하지 못했습니다\.$/)
   })
-  it('30쪽까지만 읽고 누락을 알린다', async () => {
+  it('70쪽까지만 읽고 누락을 알린다', async () => {
     expect((await searchDart({ from: 'a', to: 'b' }, 'k', reply({ status: '000', total_page: 99, list: [row] }))).truncated).toBe(true)
   })
   it('키가 없으면 실패로 알린다', async () => {
