@@ -43,6 +43,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
         <div className="clips">
           {[
             ['AI 영화', '아침 보고에 쫓기는 하루', 'film'],
+            ['30초 사용법', '화면을 따라 클릭해 보세요', 'howto'],
             ['모션그래픽', '수집부터 보고까지', 'motion'],
           ].map(([name, caption, file]) => (
             <figure key={file}>

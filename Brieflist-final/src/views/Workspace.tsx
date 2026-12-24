@@ -126,8 +126,8 @@ function SortableRow({ a, index, last, onRemove, onMove, onNote }: {
   )
 }
 
-export default function Workspace({ feeds, reports, setReports, draft, say, goSources }: {
-  feeds: Feed[]; reports: Report[]; setReports: (r: Report[]) => void; draft: Draft; say: Say; goSources: () => void
+export default function Workspace({ feeds, reports, setReports, draft, say, goSources, goArchive }: {
+  feeds: Feed[]; reports: Report[]; setReports: (r: Report[]) => void; draft: Draft; say: Say; goSources: () => void; goArchive: () => void
 }) {
   const [kind, setKind] = useState<Kind>('news')
   const [dartType, setDartType] = useState('')
@@ -142,6 +142,8 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
   const [exclude, setExclude] = useState(() => remember('brieflist.exclude', ''))
   const [rangeMode, setRangeMode] = useState<RangeMode>('hours')
   const [sets, setSets] = useState(loadSets)
+  const [moreRanges, setMoreRanges] = useState(false)
+  const [confirmed, setConfirmed] = useState('')
   const [cmpFrom, setCmpFrom] = useState(() => toLocalInput(new Date(Date.now() - 30 * 86400_000)).slice(0, 10))
   const [cmpTo, setCmpTo] = useState(() => toLocalInput(new Date()).slice(0, 10))
   const [hoursByKind, setHoursByKind] = useState<Record<Kind, number>>({ news: 24, press: 96, filing: 48, watch: 24 })
@@ -363,6 +365,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
     try {
       setReports(await repo.saveReport(report))
       draft.reset()
+      setConfirmed(report.roundLabel)
       say(`보고를 확정했습니다: ${report.roundLabel}`)
     } catch (e) {
       say((e as Error).message, true)
@@ -422,14 +425,16 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
 
       <div className="optionrow" role="group" aria-label="수집 범위">
         <span className="optionlabel">기간</span>
-        {RANGE_CHIPS[kind === 'news' ? 'news' : 'long'].map((c) => {
+        {RANGE_CHIPS[kind === 'news' ? 'news' : 'long'].map((c, i) => {
           const on = rangeMode === c.mode && (c.mode !== 'hours' || hours === c.hours)
+          if (!moreRanges && !on && i >= 3 && c.mode !== 'since') return null
           return (
             <button key={c.label} className={`pill${on ? ' on' : ''}`} aria-pressed={on}
               onClick={() => { setRangeMode(c.mode as RangeMode); if (c.hours) setHours(c.hours) }}>{c.label}</button>
           )
         })}
-        {rangeMode === 'hours' && (
+        <button className="link" aria-expanded={moreRanges} onClick={() => setMoreRanges((v) => !v)}>{moreRanges ? '접기' : '기간 더보기'}</button>
+        {moreRanges && rangeMode === 'hours' && (
           <label className="inline"><input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="num" aria-label="시간 직접 입력" />시간</label>
         )}
         {rangeMode === 'custom' && (
@@ -448,7 +453,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
       )}
 
       <details className="advanced">
-        <summary>상세 필터 (제외 단어 · 중요 단어 · 중복 비교){exclude.trim() || important.trim() ? ' · 사용 중' : ''}</summary>
+        <summary>상세 설정 (빼고 싶은 단어 등){exclude.trim() || important.trim() ? ' · 사용 중' : ''}</summary>
       <div className="filterbar">
         <label>제외할 단어
           <input value={exclude} onChange={(e) => setExclude(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && collect()} placeholder="예: 채용, 광고" />
@@ -599,17 +604,27 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
             <span className="spacer" />
             {(picked.length > 0 || draft.base) && <button className="link" onClick={draft.reset}>비우기</button>}
           </div>
+          <input maxLength={100} value={draft.overview} onChange={(e) => draft.setOverview(e.target.value)}
+            placeholder="보고 제목 (선택)" aria-label="보고 제목" />
+          <details className="advanced">
+            <summary>회차 이름·회사·작성자 (선택)</summary>
+            <div className="stack">
           <input value={draft.base ? draft.base.roundLabel : draft.round} disabled={!!draft.base}
             onChange={(e) => draft.setRound(e.target.value)} placeholder="회차 이름 (비워 두면 날짜·시간으로 자동 입력)" aria-label="회차 이름" />
-          <input maxLength={100} value={draft.overview} onChange={(e) => draft.setOverview(e.target.value)}
-            placeholder="보고 제목 (선택) · 내보낼 때 맨 위에 들어갑니다" aria-label="보고 제목" />
-
           <div className="byline">
             <input value={org} maxLength={100} onChange={(e) => { draft.setByline({ org: e.target.value }); keep('brieflist.org', e.target.value) }} placeholder="회사·부서 (선택)" aria-label="회사·부서" />
             <input value={author} maxLength={60} onChange={(e) => { draft.setByline({ author: e.target.value }); keep('brieflist.author', e.target.value) }} placeholder="작성자 (선택)" aria-label="작성자" />
           </div>
+            </div>
+          </details>
 
-          {!picked.length && <div className="empty">선택한 기사가 여기에 담깁니다.</div>}
+          {!picked.length && (confirmed ? (
+            <div className="done">
+              <b>✓ {confirmed} 저장 완료</b>
+              <span>PDF·Word·엑셀은 아카이브에서 내려받습니다.</span>
+              <button className="primary" onClick={goArchive}>아카이브에서 내려받기</button>
+            </div>
+          ) : <div className="empty">왼쪽에서 기사를 체크하면 여기에 담깁니다.</div>)}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={picked.map((a) => a.id)} strategy={verticalListSortingStrategy}>
               <ol>
