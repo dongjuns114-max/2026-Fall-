@@ -146,7 +146,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
   const [confirmed, setConfirmed] = useState('')
   const [cmpFrom, setCmpFrom] = useState(() => toLocalInput(new Date(Date.now() - 30 * 86400_000)).slice(0, 10))
   const [cmpTo, setCmpTo] = useState(() => toLocalInput(new Date()).slice(0, 10))
-  const [hoursByKind, setHoursByKind] = useState<Record<Kind, number>>({ news: 24, press: 96, filing: 48, watch: 24 })
+  const [hoursByKind, setHoursByKind] = useState<Record<Kind, number>>({ news: 24, press: 168, filing: 168, watch: 24 })
   const hours = hoursByKind[kind]
   const setHours = (v: number) => setHoursByKind((h) => ({ ...h, [kind]: v }))
   const [start, setStart] = useState(() => toLocalInput(new Date(Date.now() - 16 * 3600_000)))
