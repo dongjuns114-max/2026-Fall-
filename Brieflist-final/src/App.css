@@ -378,3 +378,6 @@ button.wide { width: 100%; padding: 14px; font-size: 16px; border-radius: 14px; 
 
 .done { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; background: var(--selected); border-radius: 16px; padding: 22px 16px; }
 .done span { color: var(--sub); font-size: 13px; }
+
+.intro .guidevideo video { aspect-ratio: 16 / 9; }
+.auth form .or { text-align: center; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin: 0; }
