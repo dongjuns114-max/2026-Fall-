@@ -116,7 +116,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
   const draft = useDraft(userId)
   const wallet = useWallet()
   // PDF 저장은 인쇄 화면을 열기 전에 토큰을 쓴다.
-  const startPrint = (p: NonNullable<typeof printing>) => { if (spendToken((t, bad) => say(t, bad), 'PDF 저장')) setPrinting(p) }
+  const startPrint = async (p: NonNullable<typeof printing>) => { if (await spendToken((t, bad) => say(t, bad), 'PDF 저장')) setPrinting(p) }
 
   const say: Say = useCallback((text, bad = false) => {
     setToast({ text, bad })
