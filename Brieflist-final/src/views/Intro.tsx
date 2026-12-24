@@ -72,6 +72,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
 
       <section className="card">
         <h2>왜, 어떻게 만들었나</h2>
+        <p>사모펀드에서 인턴으로 IR팀 보조 업무를 하면서 <b>불필요한 단순 작업이 반복된다</b>고 느꼈고, 이런 일을 효율화할 필요가 있다고 생각해 만들었습니다.</p>
         <p>PR·IR 담당자의 아침 보고는 여러 사이트를 돌며 기사와 공시를 찾고, 겹치는 것을 걸러 문서로 옮기는 일입니다. 뉴스를 모아 보여 주는 데서 끝나지 않고 <b>보고서가 나올 때까지의 과정 전체</b>를 한 화면에서 하도록 만들었습니다.</p>
         <dl>
           {BUILD.map(([name, text]) => (<div key={name}><dt>{name}</dt><dd>{text}</dd></div>))}
