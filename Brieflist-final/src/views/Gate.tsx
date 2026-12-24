@@ -43,12 +43,12 @@ export default function Gate({ onPass }: { onPass: () => void }) {
     <div className="auth">
       <form className="card" onSubmit={submit}>
         <div className="logo"><span className="mark">B</span><b>Brieflist</b></div>
-        <h1>로그인</h1>
+        <button type="button" className="primary" disabled={busy} onClick={() => void guest()}>{busy ? '확인 중…' : '로그인 없이 둘러보기'}</button>
+        <p className="muted small or">계정이 있으면 아래에서 로그인하세요.</p>
         <label>아이디<input required autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} /></label>
         <label>비밀번호<input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {message && <div className="banner warn" role="alert">{message}</div>}
-        <button className="primary" disabled={busy}>{busy ? '확인 중…' : '들어가기'}</button>
-        <button type="button" disabled={busy} onClick={() => void guest()}>로그인 없이 둘러보기</button>
+        <button disabled={busy}>로그인</button>
         <p className="muted small">접속기록(아이디, 로그기록)이 남습니다. 신규 등록 인원은 관리자에게 문의해주세요. dongjun114@korea.ac.kr</p>
       </form>
     </div>

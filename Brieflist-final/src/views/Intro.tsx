@@ -25,6 +25,15 @@ const DETAILS = [
   ['기사 정리','붙여넣은 기사에서 제목·매체·시각·주소를 나누고 광고·메뉴·추천 기사를 줄 단위로 걸러 냅니다. 걸러 낸 줄은 복원할 수 있고, 처리는 브라우저 안에서만 합니다.'],
 ]
 
+const BUILD = [
+  ['네 가지 자료를 한곳에서', '언론사 RSS, 공공기관·기업 보도자료, 금융감독원 DART 공시(오픈 API), 관심 기업 통합 조회를 하나의 선택 목록으로 합칩니다.'],
+  ['중복을 사람이 판단하도록', '주소가 같거나 제목이 비슷한 기사를 이번 검색과 지난 보고 양쪽에서 찾아 표시하고, 제외·대표·후속을 직접 고릅니다.'],
+  ['서버에서 지키는 것', '로그인 확인, 정해 둔 소스만 수집, 내부망 주소 접근 차단, 서버가 서명한 토큰 잔액. 저장소(DB)가 없어 토큰 검증에는 한계가 있습니다.'],
+  ['끊겨도 멈추지 않게', '매체 연결이 실패하면 다시 시도하고, 실패한 곳은 숨기지 않고 알려 줍니다. 자동 테스트 145개로 확인합니다.'],
+  ['지킨 원칙', '기사 본문은 가져오거나 저장하지 않습니다. 실제 결제는 연결하지 않았고 가격은 가설입니다.'],
+  ['수익 모델(구상)', '조회는 무료, 내보내기에 토큰을 쓰거나 기간 패스를 사는 방식입니다.'],
+]
+
 export default function Intro({ onStart }: { onStart: () => void }) {
   return (
     <div className="narrow intro">
@@ -39,11 +48,18 @@ export default function Intro({ onStart }: { onStart: () => void }) {
       </section>
 
       <section className="card">
-        <h2>소개 영상</h2>
+        <h2>활용법 영상</h2>
+        <figure className="guidevideo">
+          <video controls preload="none" poster="/media/howto.jpg" src="/media/howto.mp4" aria-label="30초 사용법: 화면을 따라 클릭해 보세요" />
+          <figcaption><b>30초 사용법</b> · 실제 화면에서 수집부터 내려받기까지 따라 눌러 봅니다 (기사는 예시, 소리 없음)</figcaption>
+        </figure>
+      </section>
+
+      <section className="card">
+        <h2>서비스 소개 영상</h2>
         <div className="clips">
           {[
             ['AI 영화', '아침 보고에 쫓기는 하루', 'film'],
-            ['30초 사용법', '화면을 따라 클릭해 보세요', 'howto'],
             ['모션그래픽', '수집부터 보고까지', 'motion'],
           ].map(([name, caption, file]) => (
             <figure key={file}>
@@ -54,6 +70,13 @@ export default function Intro({ onStart }: { onStart: () => void }) {
         </div>
       </section>
 
+      <section className="card">
+        <h2>왜, 어떻게 만들었나</h2>
+        <p>PR·IR 담당자의 아침 보고는 여러 사이트를 돌며 기사와 공시를 찾고, 겹치는 것을 걸러 문서로 옮기는 일입니다. 뉴스를 모아 보여 주는 데서 끝나지 않고 <b>보고서가 나올 때까지의 과정 전체</b>를 한 화면에서 하도록 만들었습니다.</p>
+        <dl>
+          {BUILD.map(([name, text]) => (<div key={name}><dt>{name}</dt><dd>{text}</dd></div>))}
+        </dl>
+      </section>
       <section className="card">
         <h2>모아 보는 자료</h2>
         <dl>
