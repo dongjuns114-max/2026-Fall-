@@ -193,7 +193,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
           {!ready ? <div className="empty">불러오는 중…</div> : (
             <>
               {/* 다른 메뉴에 다녀와도 수집 결과와 조건이 남도록 숨기기만 한다. */}
-              <div className="stack" hidden={view !== 'work'}><Workspace feeds={feeds} reports={reports} setReports={setReports} draft={draft} say={say} goSources={() => setView('sources')} /></div>
+              <div className="stack" hidden={view !== 'work'}><Workspace feeds={feeds} reports={reports} setReports={setReports} draft={draft} say={say} goSources={() => setView('sources')} goArchive={() => setView('archive')} /></div>
               {view === 'archive' && (
                 <Archive reports={reports} feeds={feeds} say={say} onPrint={(report) => startPrint({ report })}
                   onRestore={(r, f) => { setReports(r); updateFeeds(f) }}
