@@ -1,6 +1,6 @@
 // 토큰·요금제. 결제는 연결하지 않았고, 충전 버튼은 모의로만 동작한다.
 import type { Say } from '../App'
-import { PASS, TOKEN_PACK, buyPass, buyTokens, hasPass, isUnlimited, plan, useWallet } from '../lib/tokens'
+import { PASS, TOKEN_PACK, buyPass, buyTokens, hasPass, isUnlimited, useWallet } from '../lib/tokens'
 
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -8,10 +8,14 @@ const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'nu
 export default function Plan({ say }: { say: Say }) {
   const w = useWallet()
   const unlimited = isUnlimited(w)
-  const confirmBuy = (what: string, run: () => void) => {
+  const confirmBuy = async (what: string, run: () => Promise<void>) => {
     if (!window.confirm(`${what}\\n\\n실제 결제는 연결되어 있지 않습니다. 확인하면 모의로 충전됩니다.`.replace(/\\n/g, '\n'))) return
-    run()
-    say('모의 충전했습니다. 실제 결제는 이루어지지 않았습니다.')
+    try {
+      await run()
+      say('모의 충전했습니다. 실제 결제는 이루어지지 않았습니다.')
+    } catch (e) {
+      say(`충전하지 못했습니다: ${(e as Error).message}`, true)
+    }
   }
 
   return (
@@ -20,7 +24,7 @@ export default function Plan({ say }: { say: Say }) {
         <h2>내 토큰</h2>
         <p className="balance">{unlimited ? '무제한' : <>{w.balance}<small>개</small></>}</p>
         <p className="muted small">
-          {plan() === 'unlimited' ? '관리자 계정은 무제한입니다.' : hasPass(w) ? `무제한 패스 사용 중 · ${new Date(w.passUntil as string).toLocaleDateString('ko-KR')}까지` : '내보내기 1회에 토큰 1개가 쓰입니다.'}
+          {w.unlimited ? '관리자 계정은 무제한입니다.' : hasPass(w) ? `무제한 패스 사용 중 · ${new Date(w.passUntil as string).toLocaleDateString('ko-KR')}까지` : '내보내기 1회에 토큰 1개가 쓰입니다.'}
         </p>
       </section>
 
@@ -46,7 +50,7 @@ export default function Plan({ say }: { say: Say }) {
             <button className="primary" onClick={() => confirmBuy(`무제한 패스 ${PASS.days}일을 ${won(PASS.won)}에 구매합니다.`, () => buyPass())}>모의 구매</button>
           </div>
         </div>
-        <p className="muted small">가격은 정해진 것이 아니라 가설입니다. 이 화면의 잔액은 이 기기에만 저장됩니다.</p>
+        <p className="muted small">가격은 정해진 것이 아니라 가설입니다. 잔액은 서버가 서명해 확인합니다. 아직 저장소가 없어 이 기기에 서명된 값을 보관하며, 충전은 모의입니다.</p>
       </section>
 
       <section className="card">

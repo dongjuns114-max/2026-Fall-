@@ -1,5 +1,5 @@
 // 배포본 로그인 화면. 확인은 서버가 한다. 입력한 값은 이 탭을 닫으면 지워진다.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ACCESS_KEY, PLAN_KEY, ROLE_KEY, USER_KEY, postApi } from '../lib/api'
 
 export default function Gate({ onPass }: { onPass: () => void }) {
@@ -8,12 +8,11 @@ export default function Gate({ onPass }: { onPass: () => void }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const enter = async (user: string, pw: string) => {
     setBusy(true); setMessage('')
     try {
-      sessionStorage.setItem(USER_KEY, id.trim())
-      sessionStorage.setItem(ACCESS_KEY, password)
+      sessionStorage.setItem(USER_KEY, user)
+      sessionStorage.setItem(ACCESS_KEY, pw)
       const me = await postApi<{ admin?: boolean; tokens?: number | 'unlimited' }>('/api/login', {})
       sessionStorage.setItem(ROLE_KEY, me.admin ? 'admin' : '')
       sessionStorage.setItem(PLAN_KEY, String(me.tokens ?? 0))
@@ -26,6 +25,20 @@ export default function Gate({ onPass }: { onPass: () => void }) {
     }
   }
 
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    void enter(id.trim(), password)
+  }
+  const guest = () => enter('guest', 'guest')
+
+  // 주소에 ?guest 가 붙어 있으면 로그인 화면 없이 바로 둘러보기로 들어간다.
+  const auto = useRef(false)
+  useEffect(() => {
+    if (auto.current || !new URLSearchParams(window.location.search).has('guest')) return
+    auto.current = true
+    void guest()
+  })
+
   return (
     <div className="auth">
       <form className="card" onSubmit={submit}>
@@ -35,6 +48,7 @@ export default function Gate({ onPass }: { onPass: () => void }) {
         <label>비밀번호<input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {message && <div className="banner warn" role="alert">{message}</div>}
         <button className="primary" disabled={busy}>{busy ? '확인 중…' : '들어가기'}</button>
+        <button type="button" disabled={busy} onClick={() => void guest()}>로그인 없이 둘러보기</button>
         <p className="muted small">접속기록(아이디, 로그기록)이 남습니다. 신규 등록 인원은 관리자에게 문의해주세요. dongjun114@korea.ac.kr</p>
       </form>
     </div>

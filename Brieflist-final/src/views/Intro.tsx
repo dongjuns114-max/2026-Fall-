@@ -28,10 +28,14 @@ const DETAILS = [
 export default function Intro({ onStart }: { onStart: () => void }) {
   return (
     <div className="narrow intro">
-      <section className="card">
-        <h2>Brieflist</h2>
-        <p>뉴스, 보도자료, 공시를 한곳에서 모으고 골라서 보고서로 만듭니다.</p>
+      <section className="card hero">
+        <p className="eyebrow">PR·IR 담당자를 위한 브리핑 도구</p>
+        <h2>흩어진 뉴스와 공시를<br />아침 보고 한 장으로</h2>
+        <p className="lead">뉴스, 보도자료, 공시를 한곳에서 모으고 골라서 보고서로 만듭니다.</p>
         <button className="primary" onClick={onStart}>브리핑 작성하기</button>
+        <ol className="flow">
+          {STEPS.map(([name], i) => (<li key={name}><b>{i + 1}</b>{name}</li>))}
+        </ol>
       </section>
 
       <section className="card">
@@ -68,9 +72,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
 
       <section className="card">
         <h2>기능 자세히</h2>
-        <dl>
-          {DETAILS.map(([name, text]) => (<div key={name}><dt>{name}</dt><dd>{text}</dd></div>))}
-        </dl>
+        {DETAILS.map(([name, text]) => (<details className="more" key={name}><summary>{name}</summary><p>{text}</p></details>))}
       </section>
 
       <section className="card">

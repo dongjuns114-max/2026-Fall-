@@ -138,13 +138,13 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
   const [important, setImportant] = useState(() => remember('brieflist.important', ''))
   const [impOnly, setImpOnly] = useState(false)
   const [groupFilter, setGroupFilter] = useState<Group | ''>('')
-  const [keywords, setKeywords] = useState(() => remember('brieflist.keywords', active.length ? '' : '한빛전자, 미래테크'))
+  const [keywords, setKeywords] = useState(() => remember('brieflist.keywords', '삼성전자, SK하이닉스'))
   const [exclude, setExclude] = useState(() => remember('brieflist.exclude', ''))
   const [rangeMode, setRangeMode] = useState<RangeMode>('hours')
   const [sets, setSets] = useState(loadSets)
   const [cmpFrom, setCmpFrom] = useState(() => toLocalInput(new Date(Date.now() - 30 * 86400_000)).slice(0, 10))
   const [cmpTo, setCmpTo] = useState(() => toLocalInput(new Date()).slice(0, 10))
-  const [hoursByKind, setHoursByKind] = useState<Record<Kind, number>>({ news: 16, press: 96, filing: 48, watch: 24 })
+  const [hoursByKind, setHoursByKind] = useState<Record<Kind, number>>({ news: 24, press: 96, filing: 48, watch: 24 })
   const hours = hoursByKind[kind]
   const setHours = (v: number) => setHoursByKind((h) => ({ ...h, [kind]: v }))
   const [start, setStart] = useState(() => toLocalInput(new Date(Date.now() - 16 * 3600_000)))
@@ -321,9 +321,9 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
   }
 
   const copyBriefing = async () => {
-    if (!spendToken(say, '보고용 복사')) return
+    if (!(await spendToken(say, '보고용 복사'))) return
     const ok = await copyText(formatBriefing(picked, copyFields, draft.overview))
-    if (!ok) refund('보고용 복사')
+    if (!ok) await refund('보고용 복사')
     say(ok ? `보고용 복사 완료 (${picked.length}건)` : '복사에 실패했습니다. 토큰은 돌려드렸습니다. 브라우저 권한을 확인해 주세요.', !ok)
   }
 
@@ -503,7 +503,17 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
               ))}
             </div>
           )}
-          {result?.notices?.map((n) => <div key={n} className="banner warn">{n}</div>)}
+          {!!result?.notices?.length && (
+            <details className="notices">
+              <summary>
+                {result.failed?.length
+                  ? `연결하지 못한 곳 ${result.failed.length}곳 (${result.failed.join(', ')}) · 나머지 결과는 정상입니다`
+                  : `수집 안내 ${result.notices.length}건`}
+                <span>자세히</span>
+              </summary>
+              <ul>{result.notices.map((n) => <li key={n}>{n}</li>)}</ul>
+            </details>
+          )}
           {result?.truncated && <div className="banner warn">결과 제한으로 일부 기사가 누락됐을 수 있습니다.</div>}
           {error && <div className="banner err">{error}</div>}
           {loading && <div className="empty">불러오는 중…</div>}
@@ -582,7 +592,7 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
           </p>
         </section>
 
-        <section className="panel builder" aria-label="보고 구성">
+        <section className="panel builder" id="builder" aria-label="보고 구성">
           <div className="cardhead">
             <h2>보고 구성 {picked.length > 0 && <span className="muted">{picked.length}건</span>}</h2>
             <span className="tag">{draft.base ? '수정본 작성 중' : '새 보고'}</span>
@@ -627,6 +637,11 @@ export default function Workspace({ feeds, reports, setReports, draft, say, goSo
           </div>
         </section>
       </div>
+      {picked.length > 0 && (
+        <button className="primary jump" onClick={() => document.getElementById('builder')?.scrollIntoView({ behavior: 'smooth' })}>
+          {picked.length}건 선택 · 보고 구성 보기
+        </button>
+      )}
     </>
   )
 }

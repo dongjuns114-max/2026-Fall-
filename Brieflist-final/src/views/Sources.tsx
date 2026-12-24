@@ -3,7 +3,7 @@ import type { Feed } from '../types'
 import type { Say } from '../App'
 import type { FeedResult } from '../data/rssSource'
 import { postApi } from '../lib/api'
-import { PRESS_FEEDS } from '../data/publicFeeds'
+import { DEFAULT_PRESS } from '../data/publicFeeds'
 import { copyText } from '../lib/briefing'
 import { ADMIN_EMAIL } from '../data/contact'
 
@@ -35,8 +35,8 @@ export default function Sources({ feeds, onChange, say }: { feeds: Feed[]; onCha
     }
   }
 
-  const missingPress = PRESS_FEEDS.filter((p) => !feeds.some((f) => f.url === p.url))
-  const addAll = async (list: typeof PRESS_FEEDS) => {
+  const missingPress = DEFAULT_PRESS.filter((p) => !feeds.some((f) => f.url === p.url))
+  const addAll = async (list: typeof DEFAULT_PRESS) => {
     await onChange([...feeds, ...list.map((p) => ({ ...p, id: crypto.randomUUID(), enabled: true }))].slice(0, 20))
     say(`소스 ${list.length}곳을 추가했습니다.`)
   }
@@ -80,8 +80,8 @@ export default function Sources({ feeds, onChange, say }: { feeds: Feed[]; onCha
 
       <div className="card row wrap">
         <div className="grow">
-          <b>신문사 ({new Set(PRESS_FEEDS.map((p) => p.name.split(' ')[0])).size}곳)</b>
-          <p className="muted small">{[...new Set(PRESS_FEEDS.map((p) => p.name.split(' ')[0]))].join(' · ')}<br />키워드에 맞는 기사의 제목과 링크를 보여 줍니다. 아래 목록에서 원하는 매체를 끄거나 삭제할 수 있습니다.</p>
+          <b>신문사 ({new Set(DEFAULT_PRESS.map((p) => p.name.split(' ')[0])).size}곳)</b>
+          <p className="muted small">{[...new Set(DEFAULT_PRESS.map((p) => p.name.split(' ')[0]))].join(' · ')}<br />키워드에 맞는 기사의 제목과 링크를 보여 줍니다. 아래 목록에서 원하는 매체를 끄거나 삭제할 수 있습니다.</p>
         </div>
         <button onClick={() => addAll(missingPress)} disabled={!missingPress.length}>{missingPress.length ? '전체 추가' : '모두 추가됨'}</button>
       </div>
