@@ -22,6 +22,8 @@ export const PRESS_FEEDS = [
   { name: '파이낸셜뉴스 최신', url: 'https://www.fnnews.com/rss/r20/fn_realnews_all.xml' },
   { name: '경향신문 경제', url: 'https://www.khan.co.kr/rss/rssdata/economy_news.xml' },
 ]
+// 처음에 자동으로 연결하는 매체. 헤럴드경제는 배포 서버의 요청을 403으로 거절해(2026-12-24 확인) 뺀다.
+export const DEFAULT_PRESS = PRESS_FEEDS.filter((f) => !f.url.includes('heraldcorp.com'))
 // 한겨레 RSS는 피드에 "재배포, AI 학습 및 활용 금지"가 적혀 있어 넣지 않았다.
 
 // 피드에 "AI 학습 및 활용 금지"가 적힌 매체(2026-12-02 확인). ChatGPT 요약 요청문 복사에서는 뺀다.
