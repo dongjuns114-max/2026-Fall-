@@ -1,4 +1,4 @@
-import react from '@vitejs/plugin-react'
+﻿import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 // 로컬 개발에서도 배포 환경과 같은 /api 주소를 쓴다.
@@ -8,7 +8,7 @@ function devApi(env: Record<string, string>): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const route = req.url?.split('?')[0]
-        const names: Record<string, string> = { '/api/collect': 'handleCollect', '/api/login': 'handleLogin', '/api/admin': 'handleAdmin' }
+        const names: Record<string, string> = { '/api/collect': 'handleCollect', '/api/login': 'handleLogin', '/api/admin': 'handleAdmin', '/api/wallet': 'handleWallet' }
         if (!route || !names[route]) return next()
         const { serve } = await server.ssrLoadModule('/server/http.ts')
         const handlers = await server.ssrLoadModule('/server/handlers.ts')
@@ -22,3 +22,4 @@ function devApi(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(loadEnv(mode, process.cwd(), ''))],
 }))
+
