@@ -1,4 +1,5 @@
 // 저장소. 로그인 설정이 있으면 서버(Supabase), 없으면 이 기기의 브라우저에 저장한다.
+import { DEFAULT_PRESS } from '../data/publicFeeds'
 import type { Feed, Report } from '../types'
 import { StorageError, loadReports, saveReport } from './storage'
 import { supabase } from './supabase'
@@ -20,7 +21,10 @@ const localRepo: Repo = {
   saveReport: async (r) => saveReport(r),
   loadFeeds: async () => {
     try {
-      return JSON.parse(localStorage.getItem(scoped(FEEDS_KEY)) ?? '[]') as Feed[]
+      const saved = localStorage.getItem(scoped(FEEDS_KEY))
+      // 한 번도 저장한 적이 없으면(처음 방문) 언론사 매체를 미리 연결해 둔다. 직접 지운 목록은 그대로 둔다.
+      if (saved === null) return DEFAULT_PRESS.map((f, i) => ({ ...f, id: `default${i}`, enabled: true }))
+      return JSON.parse(saved) as Feed[]
     } catch {
       return []
     }
