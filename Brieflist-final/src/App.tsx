@@ -99,14 +99,8 @@ export default function App() {
 }
 
 function Shell({ userId, email }: { userId: string; email?: string }) {
-  // 처음 접속한 탭에서는 소개부터 보여 준다.
-  const [view, setView] = useState<View>(() => {
-    try {
-      if (sessionStorage.getItem('brieflist.introSeen')) return 'work'
-      sessionStorage.setItem('brieflist.introSeen', '1')
-    } catch { /* 저장이 막혀도 계속 사용 */ }
-    return 'intro'
-  })
+  // 링크로 들어오면 항상 소개부터 보여 준다.
+    const [view, setView] = useState<View>('intro')
   const [reports, setReports] = useState<Report[]>([])
   const [feeds, setFeeds] = useState<Feed[]>([])
   const [ready, setReady] = useState(false)
@@ -178,7 +172,7 @@ function Shell({ userId, email }: { userId: string; email?: string }) {
             ) : import.meta.env.PROD ? (
               <>
                 <span>{sessionStorage.getItem(USER_KEY) || '로그인함'}</span>
-                <button onClick={signOut}>로그아웃</button>
+                <button onClick={() => { sessionStorage.setItem('brieflist.signedOut', '1'); signOut() }}>로그아웃</button>
               </>
             ) : (
               <span>이 기기에만 저장</span>
